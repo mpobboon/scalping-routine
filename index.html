@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scalping Routine</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --surface: #111418;
+    --surface2: #181c22;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --dim: #3a3f4a;
+    --green: #22d37a;
+    --green-dim: rgba(34,211,122,0.1);
+    --green-mid: rgba(34,211,122,0.2);
+    --blue: #4fa3f7;
+    --blue-dim: rgba(79,163,247,0.1);
+    --amber: #f5a623;
+    --amber-dim: rgba(245,166,35,0.1);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.08);
+    --mono: 'DM Mono', monospace;
+    --sans: 'Sarabun', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* header */
+  .header { margin-bottom: 40px; }
+
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+
+  .badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 3px 9px;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+  .badge-green { color: var(--green); border-color: rgba(34,211,122,0.3); background: var(--green-dim); }
+  .badge-blue  { color: var(--blue);  border-color: rgba(79,163,247,0.3); background: var(--blue-dim); }
+  .badge-amber { color: var(--amber); border-color: rgba(245,166,35,0.3); background: var(--amber-dim); }
+
+  h1 {
+    font-family: var(--mono);
+    font-size: clamp(22px, 4vw, 30px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.2;
+  }
+  h1 span { color: var(--green); }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.6;
+  }
+
+  /* progress */
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .progress-ring { position: relative; flex-shrink: 0; }
+
+  .ring-svg { transform: rotate(-90deg); }
+
+  .ring-bg { fill: none; stroke: var(--dim); stroke-width: 3; }
+  .ring-fill { fill: none; stroke: var(--green); stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 0.4s ease; }
+
+  .ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+  }
+  .ring-num { font-size: 18px; font-weight: 500; color: #fff; line-height: 1; }
+  .ring-den { font-size: 10px; color: var(--muted); }
+
+  .progress-info { flex: 1; }
+  .progress-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .progress-bar-track {
+    height: 4px;
+    background: var(--dim);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .progress-status {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+  .progress-status.ready { color: var(--green); }
+
+  /* phase */
+  .phase { margin-bottom: 28px; }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .phase-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    width: 22px;
+    flex-shrink: 0;
+  }
+
+  .phase-title { font-size: 13px; font-weight: 500; color: var(--text); flex: 1; }
+
+  .phase-time {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 2px 7px;
+  }
+
+  /* items */
+  .items { display: flex; flex-direction: column; gap: 6px; }
+
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .item::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: transparent;
+    transition: background 0.2s;
+  }
+
+  .item:hover { border-color: var(--border2); background: var(--surface2); }
+
+  .item.done {
+    border-color: rgba(34,211,122,0.2);
+    background: rgba(34,211,122,0.04);
+  }
+  .item.done::before { background: var(--green); }
+
+  .cb {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid var(--dim);
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .item.done .cb {
+    background: var(--green);
+    border-color: var(--green);
+  }
+  .cb svg { display: none; }
+  .item.done .cb svg { display: block; }
+
+  .item-body { flex: 1; min-width: 0; }
+
+  .item-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.4;
+    transition: color 0.15s;
+  }
+  .item.done .item-text { color: var(--muted); }
+
+  .item-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 3px;
+    line-height: 1.5;
+    transition: color 0.15s;
+  }
+  .item.done .item-sub { color: var(--dim); }
+
+  .item-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    align-self: flex-start;
+  }
+
+  /* stop box */
+  .stop-box {
+    background: var(--red-dim);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-top: 28px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .stop-icon {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--red);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .stop-text { font-size: 13px; color: #f5a0a0; line-height: 1.6; }
+
+  /* ready state */
+  .ready-box {
+    background: var(--green-dim);
+    border: 1px solid rgba(34,211,122,0.3);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 20px;
+    text-align: center;
+    display: none;
+  }
+  .ready-box.show { display: block; }
+  .ready-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--green);
+    margin-bottom: 4px;
+  }
+  .ready-sub { font-size: 12px; color: rgba(34,211,122,0.6); }
+
+  /* footer */
+  .footer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: gap;
+    gap: 12px;
+  }
+  .footer-text { font-size: 12px; color: var(--dim); font-family: var(--mono); }
+  .reset-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .reset-btn:hover { border-color: var(--border2); color: var(--text); }
+
+  .date-display {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  @media (max-width: 500px) {
+    .container { padding: 28px 16px 60px; }
+    .progress-card { flex-direction: column; align-items: flex-start; gap: 12px; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .phase { animation: fadeIn 0.4s ease both; }
+  .phase:nth-child(1) { animation-delay: 0.05s; }
+  .phase:nth-child(2) { animation-delay: 0.12s; }
+  .phase:nth-child(3) { animation-delay: 0.19s; }
+  .phase:nth-child(4) { animation-delay: 0.26s; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="badge-row">
+      <span class="badge badge-green">M5 SCALPING</span>
+      <span class="badge badge-blue">STOCH + EMA</span>
+      <span class="badge badge-amber">DAILY ROUTINE</span>
+    </div>
+    <h1>Pre-Trade<br><span>Checklist</span></h1>
+    <p class="subtitle">ทำครบทุกข้อก่อนเปิด position ทุกวัน — ใช้เวลา ~25 นาที</p>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-ring">
+      <svg class="ring-svg" width="64" height="64" viewBox="0 0 64 64">
+        <circle class="ring-bg" cx="32" cy="32" r="28"/>
+        <circle class="ring-fill" id="ring" cx="32" cy="32" r="28"
+          stroke-dasharray="175.9"
+          stroke-dashoffset="175.9"/>
+      </svg>
+      <div class="ring-text">
+        <span class="ring-num" id="done-count">0</span>
+        <span class="ring-den" id="done-den">/12</span>
+      </div>
+    </div>
+    <div class="progress-info">
+      <div class="progress-label">ความพร้อมก่อนเทรดวันนี้</div>
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill" id="bar-fill"></div>
+      </div>
+      <div class="progress-status" id="status-text">ยังไม่ได้เริ่ม</div>
+    </div>
+  </div>
+
+  <!-- Phase 1 -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-num" style="color:var(--blue)">01</span>
+      <span class="phase-title">เตรียมตัวก่อนเปิด chart</span>
+      <span class="phase-time">~10 min</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">เช็ค Economic Calendar วันนี้</div>
+          <div class="item-sub">เปิด forexfactory.com — หลีกเลี่ยงช่วงข่าว Red/Orange ทั้งหมด บันทึกเวลาข่าวไว้ในใจ</div>
+        </div>
+        <span class="item-tag" style="color:var(--red);background:var(--red-dim);border:1px solid rgba(248,113,113,0.2)">สำคัญมาก</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">กำหนด session ที่จะเทรดวันนี้</div>
+          <div class="item-sub">London 15:00–18:00 / NY 20:00–23:00 / Overlap 20:00–23:00 — เลือกแค่ 1–2 session</div>
+        </div>
+        <span class="item-tag" style="color:var(--blue);background:var(--blue-dim);border:1px solid rgba(79,163,247,0.2)">วางแผน</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ตั้ง Daily Loss Limit วันนี้</div>
+          <div class="item-sub">แนะนำ 2–3% ของ account — ถึงขีดนี้หยุดทันที ไม่มีข้อยกเว้น</div>
+        </div>
+        <span class="item-tag" style="color:var(--red);background:var(--red-dim);border:1px solid rgba(248,113,113,0.2)">สำคัญมาก</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2 -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-num" style="color:var(--purple)">02</span>
+      <span class="phase-title">วิเคราะห์ตลาด</span>
+      <span class="phase-time">~10 min</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ดู H1 — กำหนด bias หลัก</div>
+          <div class="item-sub">Bullish / Bearish / Ranging — ตัดสินใจให้ชัดก่อนเปิด M5 ถ้า Ranging ให้ระวังพิเศษ</div>
+        </div>
+        <span class="item-tag" style="color:var(--purple);background:var(--purple-dim);border:1px solid rgba(167,139,250,0.2)">วิเคราะห์</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ลาก S/R Level สำคัญบน H1</div>
+          <div class="item-sub">แนวรับ/แนวต้านที่ price เคย react ชัดเจน — วาดไว้ max 2–3 เส้น</div>
+        </div>
+        <span class="item-tag" style="color:var(--purple);background:var(--purple-dim);border:1px solid rgba(167,139,250,0.2)">วิเคราะห์</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">เช็ค EMA บน M5 ว่ามีทิศชัดไหม</div>
+          <div class="item-sub">EMA 8 / 21 / 50 — ถ้าพันกันหรือ flat = ยังไม่เทรด รอ setup ชัดก่อน</div>
+        </div>
+        <span class="item-tag" style="color:var(--purple);background:var(--purple-dim);border:1px solid rgba(167,139,250,0.2)">วิเคราะห์</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">เช็ค spread ปัจจุบัน</div>
+          <div class="item-sub">ถ้า spread กว้างกว่าปกติ 2× ขึ้นไป = ยังไม่เข้า — spread กิน edge ทันที</div>
+        </div>
+        <span class="item-tag" style="color:var(--amber);background:var(--amber-dim);border:1px solid rgba(245,166,35,0.2)">ตรวจสอบ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 3 -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-num" style="color:var(--green)">03</span>
+      <span class="phase-title">ตั้ง mindset ก่อนเทรด</span>
+      <span class="phase-time">~5 min</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ทบทวน trade journal เมื่อวาน</div>
+          <div class="item-sub">ผิดพลาดตรงไหน? setup ที่ดีที่สุดคืออะไร? มีอารมณ์แทรกซึมตอนไหนบ้าง?</div>
+        </div>
+        <span class="item-tag" style="color:var(--green);background:var(--green-dim);border:1px solid rgba(34,211,122,0.2)">journal</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ถามตัวเอง: วันนี้อารมณ์พร้อมไหม?</div>
+          <div class="item-sub">เครียด / เหนื่อย / กังวล = ลด lot หรือพักก่อน จิตวิทยาสำคัญกว่า setup</div>
+        </div>
+        <span class="item-tag" style="color:var(--green);background:var(--green-dim);border:1px solid rgba(34,211,122,0.2)">mindset</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ย้ำกฎ: เข้าเฉพาะ full confluence เท่านั้น</div>
+          <div class="item-sub">EMA bias ชัด + Stoch OB/OS crossover ตรงทิศ — ไม่มีข้อยกเว้น ไม่มี "รู้สึกว่า"</div>
+        </div>
+        <span class="item-tag" style="color:var(--amber);background:var(--amber-dim);border:1px solid rgba(245,166,35,0.2)">กฎ</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 4 -->
+  <div class="phase">
+    <div class="phase-header">
+      <span class="phase-num" style="color:var(--amber)">04</span>
+      <span class="phase-title">หลังเทรดเสร็จ</span>
+      <span class="phase-time">~5 min</span>
+    </div>
+    <div class="items">
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">บันทึก journal ทุก trade วันนี้</div>
+          <div class="item-sub">entry / exit / เหตุผล / ผลลัพธ์ / อารมณ์ตอนนั้น / สิ่งที่เรียนรู้</div>
+        </div>
+        <span class="item-tag" style="color:var(--amber);background:var(--amber-dim);border:1px solid rgba(245,166,35,0.2)">journal</span>
+      </div>
+      <div class="item" onclick="toggle(this)">
+        <div class="cb"><svg width="10" height="10" viewBox="0 0 10 10" fill="none"><polyline points="1.5,5 4,7.5 8.5,2" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="item-body">
+          <div class="item-text">ปิด platform เมื่อหยุดเทรดแล้ว</div>
+          <div class="item-sub">ห้ามนั่งดู chart เพื่อ "เอาคืน" — ออกทันที ไม่มีเหตุผลอื่น</div>
+        </div>
+        <span class="item-tag" style="color:var(--red);background:var(--red-dim);border:1px solid rgba(248,113,113,0.2)">วินัย</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stop rules -->
+  <div class="stop-box">
+    <span class="stop-icon">STOP</span>
+    <div class="stop-text">
+      หยุดเทรดทันทีถ้า: โดน Daily Loss Limit &nbsp;/&nbsp; เสียติดกัน 3 trade &nbsp;/&nbsp; อารมณ์เริ่มหงุดหงิด &nbsp;/&nbsp; ตลาดไม่มีทิศชัด &nbsp;/&nbsp; spread ผิดปกติ
+    </div>
+  </div>
+
+  <!-- Ready -->
+  <div class="ready-box" id="ready-box">
+    <div class="ready-title">READY TO TRADE</div>
+    <div class="ready-sub">ทำครบ 12 ข้อแล้ว — เปิด position ได้เลย เทรดตาม setup เท่านั้น</div>
+  </div>
+
+  <div class="footer">
+    <div>
+      <div class="footer-text">scalping-routine.html</div>
+      <div class="date-display" id="date-display"></div>
+    </div>
+    <button class="reset-btn" onclick="resetAll()">reset checklist</button>
+  </div>
+
+</div>
+
+<script>
+  const TOTAL = 12;
+  const CIRC = 2 * Math.PI * 28;
+
+  function toggle(el) {
+    el.classList.toggle('done');
+    update();
+  }
+
+  function update() {
+    const done = document.querySelectorAll('.item.done').length;
+    const pct = done / TOTAL;
+
+    document.getElementById('done-count').textContent = done;
+    document.getElementById('bar-fill').style.width = Math.round(pct * 100) + '%';
+    document.getElementById('ring').style.strokeDashoffset = CIRC * (1 - pct);
+
+    const st = document.getElementById('status-text');
+    if (done === 0) {
+      st.textContent = 'ยังไม่ได้เริ่ม';
+      st.className = 'progress-status';
+    } else if (done < TOTAL) {
+      st.textContent = 'กำลังเตรียม... ' + Math.round(pct * 100) + '%';
+      st.className = 'progress-status';
+    } else {
+      st.textContent = 'พร้อมเทรดแล้ว';
+      st.className = 'progress-status ready';
+    }
+
+    document.getElementById('ready-box').classList.toggle('show', done === TOTAL);
+  }
+
+  function resetAll() {
+    document.querySelectorAll('.item.done').forEach(el => el.classList.remove('done'));
+    update();
+  }
+
+  function setDate() {
+    const d = new Date();
+    const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    document.getElementById('date-display').textContent =
+      days[d.getDay()] + ' ' + d.getDate() + ' ' + months[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  setDate();
+  update();
+</script>
+</body>
+</html>
